@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Select Sport - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step active"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step"><span class="step-num">6</span>Payment</div>
+  </div>
+  <h2>Select sport</h2>
+  <p class="sub">Choose the sport you want to book.</p>
+  <div class="grid sport-grid">
+    {% for sport in sports %}
+      <a class="card selectable sport-card sport-{{ sport.name|lower|replace(' ', '-') }}" href="{{ url_for('booking.booking_details', sport_id=sport.id) }}">
+        <div>
+          <div class="sport-icon">{{ sport.icon }}</div>
+          <h3>{{ sport.name }}</h3>
+          <p>{{ sport.description }}</p>
+        </div>
+        <div class="sport-meta">
+          <span>Starting rate</span>
+          <strong>Rs. {{ sport.base_price|int }}/hr</strong>
+        </div>
+      </a>
+    {% else %}
+      <div class="card empty">No sports are available.</div>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

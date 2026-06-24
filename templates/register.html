@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Register - CourtYard{% endblock %}
+{% block body %}
+<main class="container auth-shell">
+  <div class="card auth-card">
+    <h2>Create account</h2>
+    <p class="sub">After registration, your profile is created automatically and you can book courts.</p>
+    {% if errors %}
+      <div class="flash danger">
+        {% for item in errors %}<div>{{ item }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    <form class="form" method="post" action="{{ url_for('auth.register') }}">
+      <div class="form-row">
+        <div>
+          <label>First name</label>
+          <input name="first_name" value="{{ first_name or '' }}" required>
+        </div>
+        <div>
+          <label>Last name</label>
+          <input name="last_name" value="{{ last_name or '' }}" required>
+        </div>
+      </div>
+      <div>
+        <label>Email address</label>
+        <input type="email" name="email" value="{{ email or '' }}" required>
+      </div>
+      <div>
+        <label>Phone number</label>
+        <input name="phone" value="{{ phone or '' }}" placeholder="+91 98765 43210">
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Password</label>
+          <input type="password" name="password" required minlength="8">
+        </div>
+        <div>
+          <label>Confirm password</label>
+          <input type="password" name="confirm_password" required minlength="8">
+        </div>
+      </div>
+      <label style="display:flex; gap:8px; align-items:flex-start; text-transform:none; letter-spacing:0;">
+        <input style="width:auto; margin-top:5px;" type="checkbox" name="terms" required>
+        I accept the terms and privacy policy.
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+    <p class="footer-note">Already registered? <a href="{{ url_for('auth.login') }}">Login</a></p>
+  </div>
+</main>
+{% endblock %}

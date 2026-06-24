@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Profile - CourtYard{% endblock %}
+{% block body %}
+<main class="container page">
+  <h2>My Profile</h2>
+  <p class="sub">Complete your profile to get personalised offers and faster checkout.</p>
+
+  <div class="split">
+    <form class="card form" method="post" action="{{ url_for('auth.update_profile') }}">
+      <h3>Personal details</h3>
+      <div class="form-row">
+        <div>
+          <label>First name</label>
+          <input name="first_name" value="{{ user.first_name }}" required>
+        </div>
+        <div>
+          <label>Last name</label>
+          <input name="last_name" value="{{ user.last_name }}" required>
+        </div>
+      </div>
+      <div>
+        <label>Email</label>
+        <input value="{{ user.email }}" disabled title="Email cannot be changed">
+        <p style="font-size:12px; color:var(--silver); margin-top:4px;">Email cannot be changed after registration.</p>
+      </div>
+      <div>
+        <label>Phone number</label>
+        <input name="phone" value="{{ user.phone or '' }}" placeholder="10-digit mobile number">
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Date of birth</label>
+          <input type="date" name="dob" value="{{ user.dob or '' }}">
+        </div>
+        <div>
+          <label>Gender</label>
+          <select name="gender">
+            {% for option in ['','Male','Female','Other','Prefer not to say'] %}
+              <option value="{{ option }}" {% if user.gender == option %}selected{% endif %}>{{ option or 'Select' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label>City</label>
+        <input name="city" value="{{ user.city or 'Chennai' }}">
+      </div>
+      <button class="btn btn-primary" type="submit">Save profile</button>
+    </form>
+
+    <aside>
+      <div class="card sticky" style="margin-bottom:16px;">
+        <h3>{{ user.full_name }}</h3>
+        <p>{{ user.email }}</p>
+        <p>
+          <span class="badge {% if not user.is_verified %}warn{% endif %}">
+            {% if user.is_verified %}✓ Email verified{% else %}Email not verified{% endif %}
+          </span>
+        </p>
+        <p style="margin-top:12px;"><strong style="color:var(--green);">{{ user.loyalty_points }}</strong> loyalty points</p>
+        <div style="display:grid; gap:8px; margin-top:14px;">
+          <a class="btn btn-primary btn-block" href="{{ url_for('booking.select_sport') }}">Book a court</a>
+          <a class="btn btn-outline btn-block" href="{{ url_for('chatbot.chat_page') }}">Ask CourtBot</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  async function changePw() {
+    const msg = document.getElementById('pwMsg');
+    const body = new FormData();
+    body.append('current_password',  document.getElementById('curPw').value);
+    body.append('new_password',      document.getElementById('newPw').value);
+    body.append('confirm_password',  document.getElementById('confPw').value);
+    const res  = await fetch('/auth/profile/change-password', { method: 'POST', body });
+    const data = await res.json();
+    msg.textContent = data.message;
+    msg.style.color = data.success ? 'var(--green)' : 'var(--danger)';
+    if (data.success) {
+      document.getElementById('curPw').value = '';
+      document.getElementById('newPw').value = '';
+      document.getElementById('confPw').value = '';
+    }
+  }
+</script>
+{% endblock %}

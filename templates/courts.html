@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Select Court - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step active"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step"><span class="step-num">6</span>Payment</div>
+  </div>
+
+  <h2>Select Court</h2>
+  <p class="sub">{{ sport.name }} at {{ venue.name }} on {{ booking_date }} from {{ start_time }} to {{ end_time }}.</p>
+
+  {% if suggestion %}
+    <div class="card" style="margin-bottom:18px;">
+      <span class="badge">AI Suggestion</span>
+      <p style="margin-bottom:0;">{{ suggestion }}</p>
+    </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('booking.select_court') }}">
+
+    <!-- Single hidden field — updated by JS when user picks a court -->
+    <input type="hidden" name="court_name" id="selected_court_name" value="">
+
+    <div class="grid grid-auto">
+      {% for court in courts %}
+        {% set available = court.id in avail_ids %}
+        <label class="card selectable court-card {{ 'is-available' if available else 'is-booked' }}">
+          <input
+            type="radio"
+            name="court_id"
+            value="{{ court.id }}"
+            data-name="{{ court.name }}"
+            {% if not available %}disabled{% else %}required{% endif %}
+            onchange="document.getElementById('selected_court_name').value = this.dataset.name;"
+          >
+          <div>
+            <h3>{{ court.name }}</h3>
+            <p>{{ court.court_type }}</p>
+            <div class="amount">Rs. {{ court.price_per_hour|int }}/hr</div>
+            {% if available %}
+              <span class="badge">Slot Available</span>
+            {% else %}
+              <span class="badge danger">Booked</span>
+            {% endif %}
+          </div>
+        </label>
+      {% else %}
+        <div class="card empty">No courts found for this venue and sport.</div>
+      {% endfor %}
+    </div>
+
+    {% if avail_ids %}
+      <button class="btn btn-primary" style="margin-top:18px;" type="submit">Continue to Review</button>
+    {% else %}
+      <a class="btn btn-primary" style="margin-top:18px;"
+         href="{{ url_for('booking.booking_details', sport_id=sport.id) }}">Choose Another Slot</a>
+    {% endif %}
+
+  </form>
+</main>
+{% endblock %}

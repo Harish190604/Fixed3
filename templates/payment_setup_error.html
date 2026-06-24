@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Payment Error - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step active"><span class="step-num">6</span>Payment</div>
+  </div>
+
+  <div class="split">
+    <section class="card payment-setup-card">
+      <span class="badge danger">Payment error</span>
+      <h2 style="margin-top:14px;">Payment cannot start</h2>
+      <p class="sub">{{ error_message }}</p>
+
+      <div style="background:rgba(255,140,0,.08);border:1px solid rgba(255,140,0,.3);border-radius:10px;padding:18px;margin:20px 0;">
+        <p style="font-weight:700;margin:0 0 10px;">How to fix this:</p>
+        <ol style="margin:0;padding-left:20px;line-height:2;">
+          <li>Go to <a href="https://dashboard.razorpay.com/app/keys" target="_blank" style="color:var(--orange);">Razorpay Dashboard → Settings → API Keys</a></li>
+          <li>Click <strong>"Regenerate Test Key"</strong></li>
+          <li>Copy the new <strong>Key ID</strong> and <strong>Key Secret</strong></li>
+          <li>Open your <code>.env</code> file and update:<br>
+            <code style="display:block;margin:6px 0;padding:8px;background:rgba(0,0,0,.3);border-radius:6px;font-size:13px;">RAZORPAY_KEY_ID=rzp_test_XXXXXXXXXXXXXXXX<br>RAZORPAY_KEY_SECRET=XXXXXXXXXXXXXXXXXXXXXXXX</code>
+          </li>
+          <li>Save <code>.env</code> and <strong>restart Flask</strong> (<code>python app.py</code>)</li>
+          <li>Click <strong>"Try payment again"</strong> below</li>
+        </ol>
+      </div>
+
+      <table class="table">
+        <tr><th>Configured Key ID</th><td><code>{{ razorpay_key_id }}</code></td></tr>
+        <tr><th>Note</th><td>Test Key ID must pair with Test Key Secret. Live Key ID must pair with Live Key Secret.</td></tr>
+      </table>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+        <a class="btn btn-primary" href="{{ url_for('payment.checkout') }}">Try payment again</a>
+        <a class="btn btn-outline" href="{{ url_for('booking.confirm_booking') }}">Back to review</a>
+      </div>
+    </section>
+
+    <aside class="card sticky payment-summary-card">
+      <h3>Order summary</h3>
+      <div class="table">
+        <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Sport</span><strong>{{ booking.sport_name }}</strong></div>
+        <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 0;"><span class="muted">Court</span><strong>{{ booking.court_name }}</strong></div>
+        <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 0;"><span class="muted">Time</span><strong>{{ booking.booking_date }} at {{ booking.start_time }}</strong></div>
+        <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Subtotal</span><strong>Rs. {{ subtotal|round(2) }}</strong></div>
+        {% if today_offer.available %}
+          <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 0;">
+            <span class="muted">Today offer</span>
+            <strong class="amount">- Rs. {{ offer_discount|round(2) }}</strong>
+          </div>
+        {% endif %}
+        {% if coupon_discount %}
+          <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Coupon ({{ coupon_code }})</span><strong class="amount">- Rs. {{ coupon_discount|round(2) }}</strong></div>
+        {% endif %}
+        <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Platform fee</span><strong>Rs. {{ platform_fee|round(2) }}</strong></div>
+        <div style="display:flex; justify-content:space-between; padding:14px 0; border-top:1px solid rgba(255,255,255,.12);"><span>Total</span><strong class="amount">Rs. {{ total|round(2) }}</strong></div>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Razorpay Payment - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step active"><span class="step-num">6</span>Payment</div>
+  </div>
+
+  <div class="split">
+    <section class="card">
+      <h2>Razorpay payment</h2>
+      <p class="sub">This project accepts payment only through Razorpay.</p>
+
+      <table class="table">
+        <tr><th>Booking ref</th><td>{{ booking.booking_ref }}</td></tr>
+        <tr><th>Sport</th><td>{{ booking.sport_name }}</td></tr>
+        <tr><th>Venue</th><td>{{ booking.venue_name }} - {{ booking.venue_area }}</td></tr>
+        <tr><th>Court</th><td>{{ booking.court_name }}</td></tr>
+        <tr><th>Date and time</th><td>{{ booking.booking_date }} at {{ booking.start_time }}</td></tr>
+        <tr><th>Duration</th><td>{{ booking.duration_hours }} hour(s)</td></tr>
+      </table>
+
+      <button id="payBtn" class="btn btn-primary btn-block" style="margin-top:20px;">Pay with Razorpay</button>
+      <p class="footer-note">You will be redirected to the confirmation page only after Razorpay returns a valid payment signature.</p>
+    </section>
+
+    <aside class="card sticky">
+      <h3>Order summary</h3>
+      <div class="table">
+        <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Subtotal</span><strong>Rs. {{ subtotal|round(2) }}</strong></div>
+        {% if today_offer.available %}
+          <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 0;">
+            <span class="muted">Today offer ({{ today_offer.percent }}%, {{ today_offer.time }})</span>
+            <strong class="amount" style="text-align:right; white-space:nowrap; flex-shrink:0;">- Rs. {{ offer_discount|round(2) }}</strong>
+          </div>
+        {% else %}
+          <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 0;">
+            <span class="muted">Today offer</span>
+            <strong>Not available</strong>
+          </div>
+        {% endif %}
+        {% if coupon_discount %}
+          <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Coupon ({{ coupon_code }})</span><strong class="amount">- Rs. {{ coupon_discount|round(2) }}</strong></div>
+        {% endif %}
+        <div style="display:flex; justify-content:space-between; padding:9px 0;"><span class="muted">Platform fee</span><strong>Rs. {{ platform_fee|round(2) }}</strong></div>
+        <div style="display:flex; justify-content:space-between; padding:14px 0; border-top:1px solid rgba(255,255,255,.12);"><span>Total</span><strong class="amount">Rs. {{ total|round(2) }}</strong></div>
+      </div>
+
+      <form class="form" method="post" action="{{ url_for('payment.checkout') }}" style="margin-top:18px;">
+        <div>
+          <label>First booking coupon</label>
+          <input name="coupon_code" value="{{ coupon_code or '' }}" placeholder="COURTFIRST">
+          <p class="footer-note">Use COURTFIRST on your first successful booking to save Rs. 30.</p>
+        </div>
+        <button class="btn btn-outline btn-block" type="submit">Apply coupon and refresh order</button>
+      </form>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const options = {
+    key: "{{ razorpay_key_id }}",
+    amount: "{{ amount_paise }}",
+    currency: "{{ currency }}",
+    name: "CourtYard",
+    description: "Indoor court booking {{ booking.booking_ref }}",
+    order_id: "{{ razorpay_order_id }}",
+    prefill: {
+      name: "{{ user_name }}",
+      email: "{{ user_email }}",
+      contact: "{{ user_phone }}"
+    },
+    theme: { color: "#6D28D9" },
+    handler: async function (response) {
+      const res = await fetch("{{ url_for('payment.verify_payment') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          razorpay_order_id: response.razorpay_order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature,
+          payment_method: "razorpay"
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.redirect_url) {
+        window.location.href = data.redirect_url;
+      } else {
+        alert(data.message || "Payment verification failed.");
+      }
+    },
+    modal: {
+      ondismiss: async function () {
+        await fetch("{{ url_for('payment.payment_failed') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpay_order_id: "{{ razorpay_order_id }}",
+            reason: "Razorpay checkout closed"
+          })
+        });
+      }
+    }
+  };
+  document.getElementById("payBtn").addEventListener("click", function () {
+    const rzp = new Razorpay(options);
+    rzp.open();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Booking Details - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step active"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step"><span class="step-num">6</span>Payment</div>
+  </div>
+
+  <h2>Booking details</h2>
+  <p class="sub">{{ sport.icon }} {{ sport.name }} - enter players, date and time.</p>
+
+  <div class="split">
+    <form class="card form" method="post" action="{{ url_for('booking.booking_details') }}">
+      <input type="hidden" name="sport_id" value="{{ sport.id }}">
+
+      <div>
+        <label>Booking date</label>
+        <input id="bookingDate" type="date" name="booking_date"
+               min="{{ today }}" max="{{ max_date }}" value="{{ today }}" required>
+      </div>
+
+      <div>
+        <label>Start time</label>
+        <div class="time-picker-wrap">
+          <input
+            id="startTime"
+            type="time"
+            name="start_time"
+            value="09:00"
+            min="06:00"
+            max="23:00"
+            step="1800"
+            required
+          >
+        </div>
+        <p class="time-hint">Tap the clock or type a time (06:00 – 23:00)</p>
+      </div>
+
+      <div>
+        <label>Duration</label>
+        <select id="duration" name="duration" required>
+          <option value="1">1 hour</option>
+          <option value="1.5">1.5 hours</option>
+          <option value="2">2 hours</option>
+          <option value="3">3 hours</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Number of players</label>
+        <input type="number" name="num_players" min="1" max="20" value="2" required>
+      </div>
+
+      <div>
+        <label>Notes</label>
+        <textarea name="notes" rows="3" placeholder="Equipment needs or other requests"></textarea>
+      </div>
+
+      <button class="btn btn-primary btn-block" type="submit">Continue to location</button>
+    </form>
+
+    <aside class="card sticky">
+      <h3>AI slot suggestion</h3>
+      <p class="sub" style="margin-bottom:12px;">Based on available venues, late slots and active offers.</p>
+      <div id="suggestionBox" class="muted">Loading suggestion...</div>
+      <button class="btn btn-outline btn-block" style="margin-top:14px;"
+              type="button" onclick="loadSuggestion()">Refresh suggestion</button>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  /* ── Clock-style time picker ────────────────────────────────────── */
+  .time-picker-wrap {
+    display: flex;
+    align-items: center;
+  }
+
+  #startTime {
+    width: 100%;
+    padding: 13px 16px;
+    background: #ffffff;
+    color: #000000 !important;
+    border: 2px solid rgba(255,140,0,.5);
+    border-radius: var(--radius);
+    font-size: 18px;
+    font-weight: 700;
+    font-family: var(--font-display), monospace;
+    letter-spacing: .06em;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    color-scheme: light;
+  }
+  /* Force all internal time segments to black */
+  #startTime::-webkit-datetime-edit,
+  #startTime::-webkit-datetime-edit-fields-wrapper,
+  #startTime::-webkit-datetime-edit-hour-field,
+  #startTime::-webkit-datetime-edit-minute-field,
+  #startTime::-webkit-datetime-edit-ampm-field,
+  #startTime::-webkit-datetime-edit-text {
+    color: #000000 !important;
+    background: transparent !important;
+  }
+  /* Selected segment highlight - orange */
+  #startTime::-webkit-datetime-edit-hour-field:focus,
+  #startTime::-webkit-datetime-edit-minute-field:focus,
+  #startTime::-webkit-datetime-edit-ampm-field:focus {
+    background-color: rgba(255,140,0,.25) !important;
+    color: #000000 !important;
+    border-radius: 3px;
+  }
+
+  #startTime:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(255,140,0,.22);
+  }
+
+  #startTime:hover {
+    border-color: var(--green);
+  }
+
+  /* Chrome / Edge — show and style the clock picker button */
+  #startTime::-webkit-calendar-picker-indicator {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23ff8c00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E") no-repeat center;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    opacity: 1;
+    margin-right: 2px;
+  }
+  #startTime::-webkit-calendar-picker-indicator:hover {
+    opacity: 0.8;
+  }
+
+  /* Firefox — remove default styling */
+  #startTime::-moz-focus-inner { border: 0; }
+
+  .time-hint {
+    margin: 5px 0 0 2px;
+    font-size: 11px;
+    color: rgba(255,255,255,.38);
+    letter-spacing: .03em;
+  }
+</style>
+
+<script>
+  async function loadSuggestion() {
+    const params = new URLSearchParams({
+      sport_id: "{{ sport.id }}",
+      date: document.getElementById("bookingDate").value,
+      duration: document.getElementById("duration").value
+    });
+    const box = document.getElementById("suggestionBox");
+    box.textContent = "Checking courts and offers...";
+    try {
+      const res  = await fetch("{{ url_for('chatbot.get_suggestions') }}?" + params.toString());
+      const data = await res.json();
+      if (data.suggestion) {
+        box.innerHTML = `<div class="badge">${data.suggestion.title}</div><p>${data.suggestion.message}</p>`;
+        if (data.suggestion.start && !window._userHasInteracted) {
+          document.getElementById("bookingDate").value = data.suggestion.date;
+          document.getElementById("startTime").value   = data.suggestion.start;
+          document.getElementById("duration").value    = data.suggestion.duration;
+        }
+      } else {
+        box.textContent = data.message || "No suggestion available right now.";
+      }
+    } catch (err) {
+      box.textContent = "Suggestion service is unavailable.";
+    }
+  }
+
+  // Mark user interaction so suggestion never overwrites manually set fields
+  document.getElementById("startTime").addEventListener("change", () => { window._userHasInteracted = true; });
+  document.getElementById("duration").addEventListener("change",  () => { window._userHasInteracted = true; });
+
+  // Refresh suggestion only on date change (does NOT overwrite time/duration once user has touched them)
+  document.getElementById("bookingDate").addEventListener("change", loadSuggestion);
+
+  window._userHasInteracted = false;
+  loadSuggestion();
+</script>
+{% endblock %}

@@ -1,0 +1,541 @@
+{% extends "base.html" %}
+{% block title %}CourtYard - Indoor Court Booking{% endblock %}
+{% block body %}
+<main class="cy-home">
+  <section class="cy-hero">
+    <div class="container cy-hero-grid">
+      <div class="cy-hero-copy">
+        <span class="cy-kicker">Indoor courts. Instant booking.</span>
+        <h1>Book. Play. Repeat.</h1>
+        <p>
+          Reserve clean indoor courts for badminton, basketball, squash, billiards,
+          table tennis and multi-sport play. Pick a sport, choose a venue, confirm
+          your slot and pay in one smooth flow.
+        </p>
+        <div class="cy-actions">
+          {% if session.get('user_id') %}
+            <a class="btn btn-primary" href="{{ url_for('booking.select_sport') }}">Book a court</a>
+            <button class="btn btn-outline" type="button" onclick="openHomeBot()">Ask CourtBot</button>
+          {% else %}
+            <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Login to book</a>
+            <a class="btn btn-outline" href="{{ url_for('auth.register') }}">Create account</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="cy-court-card" aria-hidden="true">
+        <div class="cy-score-strip">
+          <span>COURTYARD</span>
+          <strong>LIVE SLOTS</strong>
+        </div>
+        <div class="cy-court">
+          <span class="cy-net"></span>
+          <span class="cy-line cy-line-top"></span>
+          <span class="cy-line cy-line-mid"></span>
+          <span class="cy-line cy-line-bottom"></span>
+          <span class="cy-ball cy-ball-one"></span>
+          <span class="cy-ball cy-ball-two"></span>
+          <span class="cy-paddle"></span>
+        </div>
+        <div class="cy-court-meta">
+          <div><span>Today</span><strong>{{ today_offer.percent if today_offer.available else 0 }}% off</strong></div>
+          <div><span>Flow</span><strong>6 steps</strong></div>
+          <div><span>Pay</span><strong>Razorpay</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <section class="cy-band">
+    <div class="container cy-feature-grid">
+      <div>
+        <span class="cy-kicker">Rates and offers</span>
+        <h2>Simple slot pricing with daily discounts</h2>
+        <p>
+          CourtYard keeps the booking flow direct: select your sport, enter your
+          timing, choose a nearby venue and review the final amount before payment.
+        </p>
+      </div>
+      <div class="cy-rate-board">
+        <div class="cy-rate-row"><span>Court booking</span><strong>By sport and duration</strong></div>
+        <div class="cy-rate-row"><span>Venue choice</span><strong>Nearby indoor courts</strong></div>
+        <div class="cy-rate-row"><span>{{ today_offer.day }}</span><strong>{{ today_offer.title }}</strong></div>
+        {% if today_offer.available %}
+          <div class="cy-offer">{{ today_offer.percent }}% OFF <small>{{ today_offer.time }}</small></div>
+        {% else %}
+          <div class="cy-offer">No offer today <small>{{ today_offer.description }}</small></div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="cy-band cy-band-cream">
+    <div class="container">
+      <div class="cy-section-head">
+        <span class="cy-kicker">Booking journey</span>
+        <h2>From idea to confirmed court</h2>
+      </div>
+      <div class="cy-step-grid">
+        <div class="cy-step"><span>01</span><h3>Choose sport</h3><p>Start with the game you want to play.</p></div>
+        <div class="cy-step"><span>02</span><h3>Set slot</h3><p>Add date, time, player count and duration.</p></div>
+        <div class="cy-step"><span>03</span><h3>Pick venue</h3><p>Compare available indoor courts near you.</p></div>
+        <div class="cy-step"><span>04</span><h3>Pay securely</h3><p>Review, apply offers and confirm through Razorpay.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cy-band">
+    <div class="container cy-play-grid">
+      <div class="cy-play-card">
+        <span class="badge">Comfort</span>
+        <h3>All-weather indoor play</h3>
+        <p>Stay away from rain delays, outdoor heat and uncertain court conditions.</p>
+      </div>
+      <div class="cy-play-card cy-play-card-orange">
+        <span class="badge">Choice</span>
+        <h3>Multiple sports under one roof</h3>
+        <p>Find venues for quick rallies, coaching sessions, practice and group games.</p>
+      </div>
+      <div class="cy-play-card">
+        <span class="badge">Support</span>
+        <h3>CourtBot on standby</h3>
+        <p>Ask about bookings, courts, offers and payment without leaving the homepage.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cy-app-cta">
+    <div class="container cy-app-grid">
+      <div>
+        <span class="cy-kicker">Ready when you are</span>
+        <h2>The fastest way to lock your next indoor court.</h2>
+      </div>
+      <div class="cy-actions">
+        {% if session.get('user_id') %}
+          <a class="btn btn-outline" href="{{ url_for('booking.select_sport') }}">Start booking</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register free</a>
+          <a class="btn btn-outline" href="{{ url_for('auth.login') }}">Login</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+</main>
+
+{% if session.get('user_id') %}
+<button class="home-bot-button" type="button" onclick="toggleHomeBot()" aria-label="Open CourtBot">
+  <span class="home-bot-icon" aria-hidden="true"></span>
+</button>
+<section class="home-bot-panel" id="homeBotPanel" aria-label="CourtBot chat">
+  <div class="home-bot-head">
+    <strong>CourtBot</strong>
+    <button type="button" onclick="toggleHomeBot()" aria-label="Close CourtBot">x</button>
+  </div>
+  <div class="home-bot-messages" id="homeBotMessages">
+    <div class="mini-msg bot">Hi! Ask me about booking, courts, offers, or payment.</div>
+  </div>
+  <div class="home-bot-input">
+    <input id="homeBotInput" type="text" placeholder="Ask CourtBot..." onkeydown="if(event.key==='Enter') sendHomeBotMsg()">
+    <button class="btn btn-primary" type="button" onclick="sendHomeBotMsg()">Send</button>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<style>
+  .cy-home { position:relative; z-index:1; overflow:hidden; }
+  .cy-hero {
+    min-height:calc(100vh - 76px);
+    display:flex;
+    align-items:center;
+    padding:58px 0 46px;
+    background:
+      linear-gradient(112deg, rgba(33,17,74,.96) 0 48%, rgba(240,90,40,.92) 48% 60%, rgba(255,138,42,.78) 60% 100%);
+  }
+  .cy-hero-grid {
+    display:grid;
+    grid-template-columns:minmax(0, .9fr) minmax(360px, 1.1fr);
+    gap:42px;
+    align-items:center;
+  }
+  .cy-kicker {
+    display:inline-flex;
+    color:var(--green2);
+    font-size:13px;
+    font-weight:900;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .cy-hero h1 {
+    font-size:clamp(72px, 12vw, 148px);
+    max-width:760px;
+    line-height:.8;
+    color:var(--white);
+    text-shadow:0 12px 30px rgba(16,7,38,.28);
+  }
+  .cy-hero p {
+    max-width:620px;
+    color:rgba(255,248,239,.84);
+    font-size:18px;
+    margin:24px 0 0;
+  }
+  .cy-actions { display:flex; gap:14px; flex-wrap:wrap; margin-top:30px; }
+  .cy-court-card {
+    position:relative;
+    min-height:520px;
+    border-radius:28px 28px 12px 12px;
+    background:#160A34;
+    border:8px solid rgba(255,248,239,.9);
+    box-shadow:0 34px 70px rgba(15,7,35,.38);
+    overflow:hidden;
+    transform:rotate(-2deg);
+  }
+  .cy-score-strip {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:18px 22px;
+    color:var(--white);
+    background:#21114A;
+    border-bottom:5px solid var(--green);
+    font-family:var(--font-display);
+    font-size:26px;
+    text-transform:uppercase;
+  }
+  .cy-score-strip strong { color:var(--green2); }
+  .cy-court {
+    position:absolute;
+    inset:78px 22px 92px;
+    background:
+      linear-gradient(90deg, var(--court-orange) 0 48%, var(--court-blue) 48% 52%, var(--court-orange) 52% 100%);
+    border:5px solid var(--white);
+    box-shadow:inset 0 0 0 16px rgba(40,44,125,.9);
+  }
+  .cy-court::before,
+  .cy-court::after {
+    content:"";
+    position:absolute;
+    top:16px;
+    bottom:16px;
+    width:39%;
+    border:3px solid rgba(255,248,239,.95);
+  }
+  .cy-court::before { left:20px; }
+  .cy-court::after { right:20px; }
+  .cy-net {
+    position:absolute;
+    left:50%;
+    top:-8px;
+    bottom:-8px;
+    width:8px;
+    background:#10051E;
+    box-shadow:0 0 0 2px rgba(255,248,239,.65);
+  }
+  .cy-line {
+    position:absolute;
+    left:20px;
+    right:20px;
+    height:3px;
+    background:rgba(255,248,239,.95);
+  }
+  .cy-line-top { top:33%; }
+  .cy-line-mid { top:50%; }
+  .cy-line-bottom { bottom:33%; }
+  .cy-ball {
+    position:absolute;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:#FF8C00;
+    box-shadow:0 0 18px rgba(255,140,0,.6);
+  }
+  .cy-ball-one { right:18%; top:22%; }
+  .cy-ball-two { left:22%; bottom:18%; }
+  .cy-paddle {
+    position:absolute;
+    right:8%;
+    bottom:7%;
+    width:82px;
+    height:118px;
+    border-radius:50% 50% 44% 44%;
+    background:linear-gradient(135deg, #21114A, #4A2AA0);
+    border:7px solid #10051E;
+    transform:rotate(-22deg);
+  }
+  .cy-paddle::after {
+    content:"";
+    position:absolute;
+    left:33px;
+    bottom:-64px;
+    width:18px;
+    height:72px;
+    border-radius:999px;
+    background:#10051E;
+  }
+  .cy-court-meta {
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:rgba(255,248,239,.16);
+  }
+  .cy-court-meta div { padding:16px; background:#21114A; }
+  .cy-court-meta span {
+    display:block;
+    color:rgba(255,248,239,.64);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.12em;
+  }
+  .cy-court-meta strong {
+    color:var(--white);
+    font-family:var(--font-display);
+    font-size:24px;
+    text-transform:uppercase;
+  }
+  .cy-band { padding:76px 0; background:#21114A; }
+  .cy-band-cream {
+    background:var(--cream);
+    color:var(--ink);
+  }
+  .cy-band-cream p,
+  .cy-band-cream .sub { color:rgba(23,13,46,.72); }
+  .cy-band-cream h2,
+  .cy-band-cream h3 { color:var(--ink); }
+  .cy-section-head {
+    display:flex;
+    justify-content:space-between;
+    gap:24px;
+    align-items:end;
+    margin-bottom:28px;
+  }
+  .cy-section-head h2,
+  .cy-feature-grid h2,
+  .cy-app-grid h2 {
+    font-size:clamp(42px, 7vw, 82px);
+    max-width:780px;
+  }
+  .home-bot-icon {
+    position:relative;
+    width:30px;
+    height:22px;
+    display:block;
+    border:3px solid currentColor;
+    border-radius:8px;
+  }
+  .home-bot-icon::before {
+    content:"";
+    position:absolute;
+    left:7px;
+    bottom:-9px;
+    width:10px;
+    height:10px;
+    border-left:3px solid currentColor;
+    border-bottom:3px solid currentColor;
+    transform:skewY(-26deg);
+    background:inherit;
+  }
+  .home-bot-icon::after {
+    content:"";
+    position:absolute;
+    left:7px;
+    top:7px;
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:currentColor;
+    box-shadow:8px 0 0 currentColor, 16px 0 0 currentColor;
+  }
+  .cy-feature-grid {
+    display:grid;
+    grid-template-columns:minmax(0, .9fr) minmax(320px, .7fr);
+    gap:40px;
+    align-items:center;
+  }
+  .cy-feature-grid p { max-width:620px; font-size:17px; }
+  .cy-rate-board {
+    background:var(--cream);
+    color:var(--ink);
+    border-radius:18px;
+    overflow:hidden;
+    border:6px solid var(--green);
+    box-shadow:14px 14px 0 rgba(16,7,38,.35);
+  }
+  .cy-rate-row {
+    display:flex;
+    justify-content:space-between;
+    gap:18px;
+    padding:18px 22px;
+    border-bottom:2px solid rgba(23,13,46,.12);
+  }
+  .cy-rate-row span { text-transform:uppercase; font-weight:900; color:#4B3B64; }
+  .cy-rate-row strong { text-align:right; }
+  .cy-offer {
+    padding:24px;
+    background:#21114A;
+    color:var(--green2);
+    font-family:var(--font-display);
+    font-size:46px;
+    line-height:.9;
+    text-transform:uppercase;
+  }
+  .cy-offer small {
+    display:block;
+    color:var(--white);
+    font-family:var(--font-body);
+    font-size:13px;
+    line-height:1.4;
+    margin-top:10px;
+  }
+  .cy-step-grid,
+  .cy-play-grid {
+    display:grid;
+    grid-template-columns:repeat(4, minmax(0,1fr));
+    gap:18px;
+  }
+  .cy-step {
+    padding:24px;
+    min-height:220px;
+    background:#fffaf0;
+    border:3px solid var(--ink);
+    box-shadow:8px 8px 0 var(--green);
+  }
+  .cy-step span {
+    color:var(--green);
+    font-family:var(--font-display);
+    font-size:52px;
+    line-height:1;
+    font-weight:800;
+  }
+  .cy-step p { color:rgba(23,13,46,.7); }
+  .cy-play-grid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .cy-play-card {
+    min-height:260px;
+    padding:26px;
+    background:#2A165B;
+    border:3px solid rgba(255,248,239,.2);
+    border-radius:16px;
+  }
+  .cy-play-card-orange {
+    background:var(--green);
+    color:var(--ink);
+  }
+  .cy-play-card-orange p { color:rgba(23,13,46,.72); }
+  .cy-play-card-orange .badge { background:#21114A; color:var(--white); }
+  .cy-app-cta {
+    padding:70px 0;
+    background: #ffffff;
+    color:var(--ink);
+    border-top: 2px solid rgba(109,40,217,.12);
+    border-top: 2px solid rgba(109,40,217,.12);
+  }
+  .cy-app-grid {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:32px;
+  }
+  .cy-app-grid .cy-kicker { color: var(--orange); }
+  .cy-app-grid h2 { color:var(--ink); }
+  .cy-app-grid .btn-outline { border-color:var(--purple); color:var(--purple); }
+  .home-bot-button {
+    position:fixed; right:26px; bottom:26px; width:62px; height:62px; border-radius:50%; border:2px solid var(--white);
+    display:grid; place-items:center; z-index:30; cursor:pointer; color:var(--white); font-size:18px; font-weight:900;
+    background:rgba(8,25,43,.48);
+    box-shadow:0 16px 34px rgba(16,7,38,.24);
+    animation:pulseBot 2.2s ease-in-out infinite;
+  }
+  .home-bot-panel {
+    position:fixed; right:24px; bottom:102px; width:min(380px, calc(100vw - 32px)); height:460px;
+    display:none; grid-template-rows:auto 1fr auto; overflow:hidden; z-index:31;
+    background:#21114A; border:4px solid var(--green); border-radius:16px;
+    box-shadow:0 24px 70px rgba(0,0,0,.45);
+  }
+  .home-bot-panel.open { display:grid; }
+  .home-bot-head { display:flex; align-items:center; justify-content:space-between; padding:13px 15px; border-bottom:1px solid rgba(255,255,255,.12); }
+  .home-bot-head button { background:transparent; border:0; color:#fff; font-size:24px; cursor:pointer; }
+  .home-bot-messages { padding:14px; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .mini-msg { max-width:84%; padding:10px 12px; border-radius:12px; font-size:13px; line-height:1.45; }
+  .mini-msg.bot { background:var(--panel2); align-self:flex-start; }
+  .mini-msg.user { background:rgba(8,25,43,.48); color:var(--white); border:1px solid var(--white); align-self:flex-end; font-weight:800; }
+  .home-bot-input { display:flex; gap:8px; padding:12px; border-top:1px solid rgba(255,255,255,.12); }
+  @keyframes pulseBot { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+
+  @media (max-width:900px) {
+    .cy-hero { min-height:auto; }
+    .cy-hero-grid,
+    .cy-feature-grid { grid-template-columns:1fr; }
+    .cy-court-card { min-height:430px; transform:none; }
+    .cy-step-grid,
+    .cy-play-grid { grid-template-columns:1fr 1fr; }
+    .cy-app-grid { align-items:flex-start; flex-direction:column; }
+  }
+  @media (max-width:600px) {
+    .cy-hero { padding:42px 0; background:linear-gradient(160deg, #21114A 0 68%, var(--green) 68% 100%); }
+    .cy-hero h1 { font-size:68px; }
+    .cy-hero p { font-size:15px; }
+    .cy-court-card { min-height:360px; border-width:5px; }
+    .cy-score-strip { font-size:20px; }
+    .cy-court { inset:70px 14px 84px; }
+    .cy-court-meta strong { font-size:18px; }
+    .cy-band { padding:48px 0; }
+    .cy-section-head { display:block; }
+    .cy-rate-row { display:block; }
+    .cy-rate-row strong { display:block; text-align:left; margin-top:4px; }
+    .cy-offer { font-size:36px; }
+  }
+</style>
+<script>
+  function toggleHomeBot() {
+    const panel = document.getElementById('homeBotPanel');
+    if (!panel) return;
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) document.getElementById('homeBotInput').focus();
+  }
+
+  function openHomeBot() {
+    const panel = document.getElementById('homeBotPanel');
+    if (!panel) return;
+    panel.classList.add('open');
+    document.getElementById('homeBotInput').focus();
+  }
+
+  function addHomeBotMessage(text, role) {
+    const wrap = document.getElementById('homeBotMessages');
+    const msg = document.createElement('div');
+    msg.className = `mini-msg ${role}`;
+    msg.textContent = text;
+    wrap.appendChild(msg);
+    wrap.scrollTop = wrap.scrollHeight;
+    return msg;
+  }
+
+  async function sendHomeBotMsg() {
+    const input = document.getElementById('homeBotInput');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    addHomeBotMessage(text, 'user');
+    const thinking = addHomeBotMessage('Typing...', 'bot');
+    try {
+      const res = await fetch('/chatbot/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+      thinking.textContent = data.reply || 'Sorry, something went wrong.';
+    } catch (e) {
+      thinking.textContent = 'Connection error. Please try again.';
+    }
+  }
+</script>
+{% endblock %}

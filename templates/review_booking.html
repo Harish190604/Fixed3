@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Review Booking - CourtYard{% endblock %}
+{% block body %}
+<main class="container page booking-flow">
+  <div class="steps">
+    <div class="step"><span class="step-num">1</span>Sport</div><div class="sep"></div>
+    <div class="step"><span class="step-num">2</span>Details</div><div class="sep"></div>
+    <div class="step"><span class="step-num">3</span>Location</div><div class="sep"></div>
+    <div class="step"><span class="step-num">4</span>Court</div><div class="sep"></div>
+    <div class="step active"><span class="step-num">5</span>Review</div><div class="sep"></div>
+    <div class="step"><span class="step-num">6</span>Payment</div>
+  </div>
+  <section style="max-width:760px; margin:0 auto;">
+    <h2>Review booking</h2>
+    <p class="sub">Your booking will be confirmed only after Razorpay payment succeeds.</p>
+  </section>
+  <div class="card" style="max-width:760px; margin:0 auto;">
+    <table class="table">
+      <tr><th>Sport</th><td>{{ sport.name }}</td></tr>
+      <tr><th>Venue</th><td>{{ venue.name }} - {{ venue.area }}</td></tr>
+      <tr><th>Court</th><td>{{ court.name }}</td></tr>
+      <tr><th>Date and time</th><td>{{ booking_date }} at {{ start_time }}</td></tr>
+      <tr><th>Duration</th><td>{{ duration }} hour(s)</td></tr>
+      <tr><th>Players</th><td>{{ num_players }}</td></tr>
+      <tr><th>Subtotal</th><td>Rs. {{ subtotal|round(2) }}</td></tr>
+      <tr><th>Platform fee</th><td>Rs. {{ platform_fee|round(2) }}</td></tr>
+      <tr><th>Total</th><td class="amount">Rs. {{ total|round(2) }}</td></tr>
+    </table>
+    <form method="post" action="{{ url_for('booking.confirm_booking') }}">
+      <button class="btn btn-primary btn-block" style="margin-top:18px;" type="submit">Continue to payment</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed - CourtYard{% endblock %}
+{% block body %}
+<style>
+@media print {
+  body, .card, .container, main { background:#fff !important; color:#000 !important; }
+  body::before, body::after, .neuro-canvas, header, nav, .flash-wrap, .btn { display:none !important; }
+  .card { border:1px solid #ccc !important; box-shadow:none !important; }
+  h1, h3, th, td, .badge, .sub, .amount { color:#000 !important; }
+  .badge { border:1px solid #000 !important; background:#fff !important; }
+  .table th, .table td { border-color:#ccc !important; }
+}
+</style>
+<main class="container page" style="max-width:760px;">
+  <div class="card" style="text-align:center;">
+    <div class="badge">Payment verified</div>
+    <h1 style="font-size:54px; margin-top:16px;">Booking confirmed</h1>
+    <p class="sub">Your indoor court is reserved. Show this page at the venue.</p>
+    <div class="badge" style="font-size:15px;">{{ booking.booking_ref }}</div>
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <h3>Ticket details</h3>
+    <table class="table">
+      <tr><th>Sport</th><td>{{ booking.sport_name }}</td></tr>
+      <tr><th>Venue</th><td>{{ booking.venue_name }}, {{ booking.venue_area }}</td></tr>
+      <tr><th>Address</th><td>{{ booking.venue_address }}</td></tr>
+      <tr><th>Court</th><td>{{ booking.court_name }}</td></tr>
+      <tr><th>Date</th><td>{{ booking.booking_date }}</td></tr>
+      <tr><th>Time</th><td>{{ booking.start_time }} - {{ booking.end_time }}</td></tr>
+      <tr><th>Players</th><td>{{ booking.num_players }}</td></tr>
+      <tr><th>Amount paid</th><td class="amount">Rs. {{ (payment.amount or 0)|round(2) }}</td></tr>
+      <tr><th>Payment</th><td>Razorpay - {{ payment.status or 'paid' }}</td></tr>
+    </table>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:18px;">
+      <button class="btn btn-primary" onclick="window.print()">Print ticket</button>
+      <a class="btn btn-outline" href="{{ url_for('booking.select_sport') }}">Book another court</a>
+    </div>
+  </div>
+</main>
+{% endblock %}

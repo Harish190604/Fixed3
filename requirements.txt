@@ -1,0 +1,49 @@
+# ─────────────────────────────────────────────────────────────────
+#  CourtBook — Python dependencies
+#  Install with:  pip install -r requirements.txt
+  
+# ── Web framework ─────────────────────────────────────────────────
+Flask==3.0.3
+Werkzeug==3.0.3
+# ── Environment & config ──────────────────────────────────────────
+python-dotenv==1.0.1
+# ── Database ──────────────────────────────────────────────────────
+# SQLite is built into Python; no extra driver needed.
+# Flask-SQLAlchemy adds ORM support (optional but recommended).
+Flask-SQLAlchemy==3.1.1
+# ── Authentication & security ─────────────────────────────────────
+Flask-Login==0.6.3
+Flask-Bcrypt==1.0.1
+bcrypt>=4.0.0                # standalone bcrypt — used directly for password hashing (Flask-Bcrypt wraps this)
+itsdangerous==2.2.0          # Signed tokens for email verification / password reset
+# ── Session management ────────────────────────────────────────────
+Flask-Session==0.8.0
+# ── Forms & validation ────────────────────────────────────────────
+Flask-WTF==1.2.1
+WTForms==3.1.2
+email-validator==2.2.0
+# ── Email ─────────────────────────────────────────────────────────
+Flask-Mail==0.10.0
+# ── Payment gateway ───────────────────────────────────────────────
+razorpay==1.4.2
+# ── AI / Chatbot ──────────────────────────────────────────────────
+anthropic==0.34.2
+# ── Rate limiting ─────────────────────────────────────────────────
+Flask-Limiter==3.8.0
+# ── CORS (if you expose an API) ───────────────────────────────────
+Flask-CORS==5.0.0
+# ── HTTP requests (for external APIs) ────────────────────────────
+requests==2.32.3
+certifi==2026.5.20
+# ── Date & time utilities ─────────────────────────────────────────
+python-dateutil==2.9.0
+# ── Image processing (profile photo uploads) ─────────────────────
+Pillow==10.4.0
+# ── Utilities ─────────────────────────────────────────────────────
+uuid==1.30
+shortuuid==1.0.13            # Human-friendly booking IDs (e.g. CBK-2025-XXXXX)
+# ── Testing ───────────────────────────────────────────────────────
+pytest==8.3.2
+pytest-flask==1.3.0
+# ── Development tools ─────────────────────────────────────────────
+# flask-debugtoolbar removed: incompatible with Flask 3.x (imports flask.debughelpers which was removed)
